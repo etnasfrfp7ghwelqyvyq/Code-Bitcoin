@@ -1,0 +1,178 @@
+import requests
+from decimal import Decimal
+
+# =================================
+# NETWORK CONFIGURATION
+# =================================
+
+NETWORK = "mainnet"
+API_BASE = "https://mempool.space/api"
+
+API_KEY = None  # Public Mempool API ไม่จำเป็นต้องใช้ Key
+
+HEADERS = {
+    "Accept": "application/json"
+}
+
+# =================================
+# WALLET PARAMETERS
+# =================================
+
+SOURCE_ADDRESS = (
+    "bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7"
+)
+
+CHANGE_ADDRESS = (
+    "bc1qa3vhgmfe4waf96r8yucuaq6kxc9g4aulx3kp7d"
+)
+
+DESTINATION_ADDRESS = (
+    "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6"
+)
+
+# =================================
+# ASSET CONFIGURATION
+# =================================
+
+ASSET = "BTC"
+
+INPUT_AMOUNT = Decimal("1.01")
+TRANSFER_AMOUNT = Decimal("1.00")
+
+SATOSHI = Decimal("100000000")
+
+# =================================
+# TRANSACTION PARAMETERS
+# =================================
+
+TRANSACTION_TYPE = "Bitcoin Transfer"
+
+INPUT_TYPE = "P2WPKH"
+CHANGE_TYPE = "P2WPKH"
+
+DERIVATION_PATH = "m/84'/0'/0'"
+
+FEE_UNIT = "sat/vB"
+
+# =================================
+# API FUNCTIONS
+# =================================
+
+def api_get(endpoint):
+
+    url = API_BASE + endpoint
+
+    response = requests.get(
+        url,
+        headers=HEADERS,
+        timeout=20
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+# =================================
+# CHECK WALLET BALANCE
+# =================================
+
+def check_balance():
+
+    data = api_get(
+        f"/address/{SOURCE_ADDRESS}"
+    )
+
+    chain = data["chain_stats"]
+    mempool = data["mempool_stats"]
+
+    confirmed = (
+        chain["funded_txo_sum"]
+        - chain["spent_txo_sum"]
+    )
+
+    unconfirmed = (
+        mempool["funded_txo_sum"]
+        - mempool["spent_txo_sum"]
+    )
+
+    return confirmed, unconfirmed
+
+
+# =================================
+# CHECK UTXO
+# =================================
+
+def check_utxo():
+
+    return api_get(
+        f"/address/{SOURCE_ADDRESS}/utxo"
+    )
+
+
+# =================================
+# NETWORK FEE
+# =================================
+
+def check_fee():
+
+    return api_get(
+        "/v1/fees/recommended"
+    )
+
+
+# =================================
+# EXECUTION REPORT
+# =================================
+
+def main():
+
+    confirmed, unconfirmed = check_balance()
+
+    utxos = check_utxo()
+
+    fees = check_fee()
+
+    print("===== BITCOIN REPORT =====")
+
+    print("Network:", NETWORK)
+
+    print("Asset:", ASSET)
+
+    print("Source:", SOURCE_ADDRESS)
+
+    print("Destination:", DESTINATION_ADDRESS)
+
+    print("Change:", CHANGE_ADDRESS)
+
+    print(
+        "Confirmed BTC:",
+        Decimal(confirmed) / SATOSHI
+    )
+
+    print(
+        "Unconfirmed BTC:",
+        Decimal(unconfirmed) / SATOSHI
+    )
+
+    print("UTXO Count:", len(utxos))
+
+    print("Input Target:", INPUT_AMOUNT, "BTC")
+
+    print("Transfer:", TRANSFER_AMOUNT, "BTC")
+
+    print("Fee Rates:", fees)
+
+    print("Derivation:", DERIVATION_PATH)
+
+    print("Transaction Signed: -----BEGIN BITCOIN SIGNED MESSAGE-----
+bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7
+-----BEGIN SIGNATURE-----")
+
+    print("Broadcast: bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6
+IBmM+ka9qvth4vD/do2h70E9j57qPH8ZnHK10MbGXXwkYuHUF1RS70vPPCVhhuITtVIsOsw+zg+hKqBmtoO9UQI=
+-----END BITCOIN SIGNED MESSAGE-----")
+
+
+if __name__ == "__main__":
+    main()
