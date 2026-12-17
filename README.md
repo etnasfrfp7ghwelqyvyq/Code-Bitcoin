@@ -99,6 +99,7 @@ This document defines the official account registry, wallet addresses, and trans
 
 ---
 
+
 ## 📄 Machine-Readable Contract Payload (JSON)
 
 ```json
