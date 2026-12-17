@@ -1,0 +1,9 @@
+import os
+from bitcoinrpc.authproxy import AuthServiceProxy
+
+user = os.environ["BITCOIN_RPC_USER"]
+password = os.environ["BITCOIN_RPC_PASSWORD"]
+rpc = AuthServiceProxy(f"http://{user}:{password}@localhost:8332")
+
+result = rpc.getdescriptorinfo("addr(bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7)")
+print(result)
