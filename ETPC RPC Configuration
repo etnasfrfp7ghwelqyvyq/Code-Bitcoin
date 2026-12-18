@@ -1,0 +1,24 @@
+ETPC_RPC_CONFIG = {
+    "project": "ETPC",
+    "network": "bitcoin-mainnet",
+    "asset": "BTC",
+
+    "rpc": {
+        "provider": "Bitcoin Core",
+        "protocol": "http",
+        "host": "127.0.0.1",
+        "port": 8332,
+        "url": "http://127.0.0.1:8332/",
+        "authentication": "Basic Auth"
+    },
+
+    "address": {
+        "type": "bech32",
+        "prefix": "bc1"
+    },
+
+    "transaction": {
+        "unit": "BTC",
+        "fee_unit": "sat/vB"
+    }
+}
