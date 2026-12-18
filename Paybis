@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transaction Status - 06bff0f5-3390-4b88-b4d1-3faa7997384d</title>
+  <!-- Tailwind CSS -->
+  <script src="https://tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cloudflare.com">
+  <!-- Google Font: Inter -->
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #000000;
+      color: #ffffff;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen bg-black">
+
+  <!-- Mobile Screen Container -->
+  <div class="w-full max-w-[420px] bg-[#0b0c0e] min-h-screen flex flex-col justify-between px-5 pt-4 pb-8 relative shadow-2xl">
+    
+    <!-- Top & Main Content -->
+    <div>
+      <!-- Top Back Navigation -->
+      <header class="py-3 mb-4">
+        <button onclick="showToast('Navigating back...')" class="text-white text-xl hover:text-gray-300 transition">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+      </header>
+
+      <!-- Status Header -->
+      <section class="mb-7">
+        <div class="flex items-center gap-3 mb-1.5">
+          <!-- Blue Clock Icon -->
+          <div class="w-8 h-8 rounded-full border-[2.5px] border-[#3b82f6] flex items-center justify-center text-[#3b82f6]">
+            <i class="fa-regular fa-clock text-base"></i>
+          </div>
+          <h1 class="text-[26px] font-bold tracking-tight text-white">In progress</h1>
+        </div>
+        <p class="text-[13px] text-[#8e929b] font-normal">
+          Last updated: Dec 18, 2026, 6:48 PM
+        </p>
+      </section>
+
+      <!-- Currency Conversion Flow -->
+      <section class="mb-6">
+        <!-- From: US Dollar -->
+        <div class="flex items-center gap-3.5">
+          <!-- US Flag Circle Icon -->
+          <div class="w-10 h-10 rounded-full overflow-hidden shrink-0 border border-[#262930] flex items-center justify-center bg-[#1e293b]">
+            <img src="https://flagcdn.com" alt="US Flag" class="w-full h-full object-cover">
+          </div>
+          <div>
+            <p class="text-[13px] text-[#8e929b] leading-tight">US Dollar</p>
+            <p class="text-[20px] font-bold text-white tracking-tight mt-0.5">78,000 USD</p>
+          </div>
+        </div>
+
+        <!-- Downward Arrow Connector -->
+        <div class="pl-3 py-1.5 text-[#5b8def]">
+          <i class="fa-solid fa-arrow-down text-lg"></i>
+        </div>
+
+        <!-- To: Ethereum -->
+        <div class="flex items-center gap-3.5">
+          <!-- ETH Diamond Circle Icon -->
+          <div class="w-10 h-10 rounded-full bg-[#627eea] flex items-center justify-center text-white shrink-0 shadow-md">
+            <i class="fa-brands fa-ethereum text-xl"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[13px] text-[#8e929b]">Ethereum</span>
+              <span class="bg-[#232b42] text-[#7c96f5] text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
+                ETH
+              </span>
+            </div>
+            <p class="text-[20px] font-bold text-white tracking-tight mt-0.5">49.87836617 ETH</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Provider Info ("via Paybis | Revolut") -->
+      <section class="flex items-center gap-2 text-[13px] text-[#8e929b] mb-6">
+        <span>via Paybis</span>
+        <!-- Revolut Circular Badge -->
+        <span class="w-4 h-4 rounded-full bg-white text-black font-extrabold text-[10px] inline-flex items-center justify-center">
+          R
+        </span>
+        <span class="text-white font-semibold">Revolut</span>
+      </section>
+
+      <!-- Transaction ID Box -->
+      <section class="bg-[#16181d] border border-[#242730] rounded-xl px-4 py-3.5 flex items-center justify-between gap-2 mb-3.5">
+        <div class="flex items-center gap-2 overflow-hidden">
+          <span class="text-[13px] text-[#8e929b] shrink-0">Transaction ID</span>
+          <span class="text-[13px] font-semibold text-white truncate">
+            06bff0f5-3390-4b88-b4d1-3faa7997384d
+          </span>
+          <!-- Hidden Full UUID for Copy -->
+          <span id="full-tx-id" class="hidden">06bff0f5-3390-4b88-b4d1-3faa7997384d</span>
+        </div>
+        <button onclick="copyTransactionID(this)" class="text-[#3b82f6] hover:text-[#60a5fa] p-1 transition shrink-0" title="Copy Transaction ID">
+          <i class="fa-regular fa-copy text-lg"></i>
+        </button>
+      </section>
+
+      <!-- Help / Support Banner -->
+      <section onclick="toggleHelpModal()" class="bg-[#16181d] border border-[#242730] hover:border-[#323642] rounded-xl px-4 py-3.5 flex items-center justify-between cursor-pointer transition">
+        <span class="text-[13px] text-white font-medium">Still haven't received funds?</span>
+        <span class="text-[13px] text-[#3b82f6] font-semibold hover:underline">Learn more</span>
+      </section>
+    </div>
+
+    <!-- Bottom Action Buttons -->
+    <footer class="space-y-3 pt-10">
+      <!-- Transaction details button -->
+      <button onclick="toggleDetailsModal()" class="w-full bg-[#26282e] hover:bg-[#30333b] active:scale-[0.99] text-white font-semibold text-[15px] py-3.5 rounded-xl transition">
+        Transaction details
+      </button>
+
+      <!-- Go to provider button (Lime Green) -->
+      <button onclick="goToProvider()" class="w-full bg-[#9ef068] hover:bg-[#8ee655] active:scale-[0.99] text-[#0b0c0e] font-bold text-[15px] py-3.5 rounded-xl transition shadow-lg">
+        Go to provider
+      </button>
+    </footer>
+
+    <!-- MODAL 1: Transaction Details Drawer/Popup -->
+    <div id="details-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-end sm:items-center justify-center p-4">
+      <div class="bg-[#16181d] border border-[#282b33] rounded-2xl p-5 max-w-[390px] w-full space-y-4">
+        <div class="flex justify-between items-center border-b border-[#242730] pb-3">
+          <h3 class="font-bold text-white text-base">Transaction details</h3>
+          <button onclick="toggleDetailsModal()" class="text-gray-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <p class="text-[#8e929b] mb-1">Full Transaction ID</p>
+            <div class="flex items-center justify-between bg-[#0b0c0e] p-2.5 rounded-lg border border-[#242730]">
+              <span class="text-white font-mono break-all">06bff0f5-3390-4b88-b4d1-3faa7997384d</span>
+              <button onclick="copyTransactionID(this)" class="text-[#3b82f6] ml-2 shrink-0">
+                <i class="fa-regular fa-copy text-base"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-between py-1 border-b border-[#242730]">
+            <span class="text-[#8e929b]">Status</span>
+            <span class="text-[#3b82f6] font-semibold">In progress</span>
+          </div>
+
+          <div class="flex justify-between py-1 border-b border-[#242730]">
+            <span class="text-[#8e929b]">Amount Paid</span>
+            <span class="text-white font-semibold">78,000 USD</span>
+          </div>
+
+          <div class="flex justify-between py-1 border-b border-[#242730]">
+            <span class="text-[#8e929b]">Estimated Receive</span>
+            <span class="text-white font-semibold">49.87836617 ETH</span>
+          </div>
+
+          <div class="flex justify-between py-1 border-b border-[#242730]">
+            <span class="text-[#8e929b]">Exchange Rate</span>
+            <span class="text-white font-semibold">1 ETH ≈ 1,563.80 USD</span>
+          </div>
+
+          <div class="flex justify-between py-1">
+            <span class="text-[#8e929b]">Payment Method</span>
+            <span class="text-white font-semibold">Paybis via Revolut</span>
+          </div>
+        </div>
+
+        <button onclick="toggleDetailsModal()" class="w-full bg-[#26282e] hover:bg-[#30333b] text-white py-2.5 rounded-xl font-semibold text-sm">
+          Close
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Learn More / Help Modal -->
+    <div id="help-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#16181d] border border-[#282b33] rounded-2xl p-5 max-w-[380px] w-full space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-white text-base">Transaction Processing Info</h3>
+          <button onclick="toggleHelpModal()" class="text-gray-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+        <p class="text-xs text-[#8e929b] leading-relaxed">
+          Your purchase of <strong class="text-white">49.87836617 ETH</strong> via <strong class="text-white">Paybis (Revolut)</strong> is currently being processed. Fiat-to-crypto transfers usually take between 5 to 30 minutes depending on bank verification and Ethereum network congestion.
+        </p>
+        <p class="text-xs text-[#8e929b] leading-relaxed">
+          If you need assistance, tap <strong class="text-[#9ef068]">Go to provider</strong> and share your Transaction ID (<span class="text-white font-mono">06bff0f5-3390-4b88-b4d1-3faa7997384d</span>).
+        </p>
+        <button onclick="toggleHelpModal()" class="w-full bg-[#3b82f6] text-white py-2.5 rounded-xl font-semibold text-sm mt-2">
+          Got it
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 bg-[#26282e] border border-[#3a3d46] text-white text-xs font-medium px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+      Copied to clipboard!
+    </div>
+
+  </div>
+
+  <!-- JavaScript Interactions -->
+  <script>
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    }
+
+    function copyTransactionID(btn) {
+      const fullId = document.getElementById('full-tx-id').innerText.trim();
+      navigator.clipboard.writeText(fullId).then(() => {
+        showToast('Copied ID: ' + fullId);
+        const icon = btn.querySelector('i');
+        if (icon) {
+          icon.classList.remove('fa-regular', 'fa-copy');
+          icon.classList.add('fa-solid', 'fa-check');
+          setTimeout(() => {
+            icon.classList.remove('fa-solid', 'fa-check');
+            icon.classList.add('fa-regular', 'fa-copy');
+          }, 1500);
+        }
+      });
+    }
+
+    function toggleDetailsModal() {
+      document.getElementById('details-modal').classList.toggle('hidden');
+    }
+
+    function toggleHelpModal() {
+      document.getElementById('help-modal').classList.toggle('hidden');
+    }
+
+    function goToProvider() {
+      showToast('Redirecting to Paybis provider...');
+    }
+  </script>
+</body>
+</html>
