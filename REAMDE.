@@ -1,0 +1,121 @@
+import requests
+from bitcoinlib.keys import Key
+from bitcoinlib.transactions import Transaction
+
+# ==============================================================================
+# ส่วนที่ 1: ข้อมูลพารามิเตอร์ทั้งหมด (เติมให้ครบแล้ว เหลือแค่กุญแจของคุณ)
+# ==============================================================================
+
+# 1. กุญแจลับของกระเป๋าต้นทาง (ขึ้นต้นด้วย K, L หรือ 5)
+# * ช่องนี้คุณต้องนำ Private Key ของตัวเองมาใส่แทนข้อความในเครื่องหมายคำพูด *
+PRIVATE_KEY_WIF = "ใส่_PRIVATE_KEY_WIF_ของคุณที่นี่"
+
+# 2. ที่อยู่กระเป๋าต้นทาง (ตัวที่ 1)
+INPUT_ADDRESS = "32i1m6gNcSHwiPX9nfTNXVjme9j5DU8y5g"
+
+# 3. ที่อยู่กระเป๋าปลายทาง (ตัวที่ 2)
+OUTPUT_ADDRESS = "3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk"
+
+# 4. จำนวนเงินที่จะโอน (หน่วย Satoshi: 100,000,000 Satoshi = 1 BTC)
+# * ใส่ 0 ไว้แบบนี้ แปลว่า "โอนออกทั้งหมดที่มีในกระเป๋า" *
+SEND_AMOUNT_SATS = 0 
+
+# 5. ค่าธรรมเนียมให้คนขุดบล็อก (Miner Fee) ตั้งไว้ 2,000 Satoshi
+MINER_FEE_SATS = 2000
+
+# 6. ลิงก์สำหรับดึงข้อมูลและส่งธุรกรรม (ตั้งค่าให้ถูกต้องแล้ว ห้ามแก้ไข)
+BASE_API = "https://blockstream.info" + "/api"
+API_UTXO_URL = f"{BASE_API}/address/{INPUT_ADDRESS}/utxo"
+API_BROADCAST_URL = f"{BASE_API}/tx"
+
+# ==============================================================================
+# ส่วนที่ 2: ขั้นตอนการทำงานของโปรแกรม (ไม่ต้องแก้ไขส่วนนี้)
+# ==============================================================================
+def run_program():
+    # ขั้นตอนที่ 1: เช็กว่าคุณใส่กุญแจ (Private Key) หรือยัง
+    if "ใส่_PRIVATE_KEY" in PRIVATE_KEY_WIF or not PRIVATE_KEY_WIF.strip():
+        print("[หยุดทำงาน] คุณยังไม่ได้ใส่ Private Key ในช่อง PRIVATE_KEY_WIF ด้านบน")
+        return
+
+    # ขั้นตอนที่ 2: ตรวจสอบว่ากุญแจที่ใส่มา เป็นเจ้าของกระเป๋าต้นทางจริงไหม
+    try:
+        key = Key(PRIVATE_KEY_WIF, network='bitcoin')
+        check_address = key.address(encoding='base58', script_type='p2sh-segwit')
+    except Exception as e:
+        print(f"[หยุดทำงาน] รูปแบบ Private Key ไม่ถูกต้อง: {e}")
+        return
+
+    if check_address != INPUT_ADDRESS:
+        print(f"[หยุดทำงาน] กุญแจนี้ไม่ใช่ของกระเป๋า {INPUT_ADDRESS}")
+        print(f"           แต่เป็นกุญแจของกระเป๋า: {check_address}")
+        return
+
+    # ขั้นตอนที่ 3: วิ่งไปเช็กยอดเงิน (UTXO) ในกระเป๋าต้นทางจากอินเทอร์เน็ต
+    print(f"[1/4] กำลังเช็กยอดเงินในกระเป๋า {INPUT_ADDRESS} ...")
+    res = requests.get(API_UTXO_URL)
+    if res.status_code != 200:
+        print(f"[หยุดทำงาน] ดึงข้อมูลยอดเงินไม่ได้: {res.text}")
+        return
+
+    utxos = res.json()
+    if not utxos:
+        print("[หยุดทำงาน] กระเป๋าต้นทางไม่มีเงินเหลืออยู่เลย (ยอดเงินเป็น 0)")
+        return
+
+    # ขั้นตอนที่ 4: สร้างใบโอนเงิน (Transaction) และรวบรวมยอดเงินทั้งหมด
+    tx = Transaction(network='bitcoin', witness_type='p2sh-segwit')
+    total_money = 0
+
+    for item in utxos:
+        tx.add_input(
+            prev_txid=item['txid'],   # รหัสธุรกรรมเดิมที่เคยได้รับเงินมา
+            output_n=item['vout'],    # ลำดับช่องรับเงิน
+            value=item['value'],      # จำนวนเงินในก้อนนั้น
+            address=INPUT_ADDRESS
+        )
+        total_money += item['value']
+
+    print(f"[2/4] พบยอดเงินในกระเป๋าทั้งหมด: {total_money} Satoshis")
+
+    # ขั้นตอนที่ 5: คำนวณยอดเงินที่จะโอนจริง (หักค่าธรรมเนียมออก)
+    if SEND_AMOUNT_SATS == 0:
+        money_to_send = total_money - MINER_FEE_SATS
+        change_money = 0
+    else:
+        money_to_send = SEND_AMOUNT_SATS
+        change_money = total_money - money_to_send - MINER_FEE_SATS
+
+    if money_to_send <= 546 or change_money < 0:
+        print("[หยุดทำงาน] เงินในกระเป๋าน้อยเกินไป ไม่พอจ่ายค่าธรรมเนียมโอน")
+        return
+
+    # ขั้นตอนที่ 6: ระบุกระเป๋าปลายทางและจำนวนเงินที่จะส่งให้
+    tx.add_output(value=money_to_send, address=OUTPUT_ADDRESS)
+    
+    # ถ้าโอนไม่หมดกระเป๋า ให้ส่งเงินทอนกลับเข้ากระเป๋าเดิม
+    if change_money > 546:
+        tx.add_output(value=change_money, address=INPUT_ADDRESS)
+
+    # ขั้นตอนที่ 7: ใช้กุญแจ (Private Key) เซ็นชื่ออนุมัติการโอน และแปลงเป็นรหัส HEX
+    print("[3/4] กำลังลงลายเซ็นดิจิทัลและสร้างรหัส RAW HEX ...")
+    tx.sign(keys=[key])
+    raw_hex = tx.raw_hex()
+
+    print("\n=== รหัส RAW TRANSACTION HEX ของคุณ ===")
+    print(raw_hex)
+    print("=======================================\n")
+
+    # ขั้นตอนที่ 8: ยิงรหัส HEX เข้าสู่เครือข่าย Bitcoin เพื่อโอนเงินจริง
+    print("[4/4] กำลังส่งคำสั่งโอนเงินเข้าสู่เครือข่าย Bitcoin ...")
+    send_res = requests.post(API_BROADCAST_URL, data=raw_hex)
+    
+    if send_res.status_code == 200:
+        txid = send_res.text
+        print(f"\n[สำเร็จ!] โอนเงินเรียบร้อยแล้ว")
+        print(f"รหัสอ้างอิงการโอน (TXID): {txid}")
+    else:
+        print(f"\n[ไม่สำเร็จ] เครือข่ายปฏิเสธการโอน: {send_res.text}")
+
+# สั่งให้โปรแกรมเริ่มทำงาน
+if __name__ == "__main__":
+    run_program()
