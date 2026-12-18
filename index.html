@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment & Transaction Status - h8432jvad00il5ej</title>
+  <!-- Tailwind CSS -->
+  <script src="https://tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cloudflare.com">
+  <!-- Google Font: Inter -->
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0c0e;
+      color: #ffffff;
+    }
+    ::-webkit-scrollbar {
+      display: none;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.05); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+    .animate-pulse-ring {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="flex justify-center min-h-screen bg-black">
+
+  <!-- Mobile App Container -->
+  <div class="w-full max-w-[420px] bg-[#121316] min-h-screen flex flex-col justify-between relative shadow-2xl overflow-hidden pb-24">
+    
+    <!-- Top Section -->
+    <div>
+      <!-- App Header -->
+      <header class="flex items-center justify-between px-5 py-4 bg-[#121316] border-b border-[#1e2025]">
+        <div class="flex items-center">
+          <button onclick="resetToPayment()" class="text-white text-xl mr-5 hover:text-gray-300 transition" title="Reset">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <h1 id="header-title" class="text-lg font-semibold tracking-wide">Payment</h1>
+        </div>
+        <!-- Search ID Button -->
+        <button onclick="toggleSearchModal()" class="text-xs bg-[#1e2026] hover:bg-[#2a2d36] text-gray-300 px-3 py-1.5 rounded-full border border-[#2f333d] flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-magnifying-glass text-[#10b981]"></i>
+          <span>ID: <span id="header-tx-badge">h8432j...</span></span>
+        </button>
+      </header>
+
+      <!-- Step Banner (Collapsible) -->
+      <div onclick="toggleStepDetails()" class="bg-[#231d3b] px-5 py-2.5 flex justify-between items-center text-sm cursor-pointer hover:bg-[#2a2347] transition">
+        <div>
+          <span id="step-text" class="text-gray-200 font-medium">Make a payment</span>
+          <span id="step-counter" class="text-[#8167e6] font-semibold ml-1">3/3</span>
+        </div>
+        <i id="step-chevron" class="fa-solid fa-chevron-down text-gray-300 text-xs transition-transform"></i>
+      </div>
+
+      <!-- Hidden Step Progress Bar -->
+      <div id="step-dropdown" class="hidden bg-[#1a162b] px-5 py-3 border-b border-[#2f284d] text-xs space-y-2">
+        <div class="flex items-center justify-between text-gray-400">
+          <span>1. Enter amount</span>
+          <i class="fa-solid fa-circle-check text-[#10b981]"></i>
+        </div>
+        <div class="flex items-center justify-between text-gray-400">
+          <span>2. Destination wallet</span>
+          <i class="fa-solid fa-circle-check text-[#10b981]"></i>
+        </div>
+        <div class="flex items-center justify-between text-white font-semibold">
+          <span>3. Send funds & Exchange</span>
+          <i class="fa-solid fa-spinner fa-spin text-[#8167e6]"></i>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <main class="p-4 space-y-4">
+
+        <!-- VIEW 1: PAYMENT CARD (แสดงตอนรอโอนเงิน) -->
+        <div id="payment-card" class="bg-[#1b1d21] rounded-xl p-4 border border-[#2a2d34] relative transition-all">
+          <div class="flex justify-between items-center mb-2">
+            <span id="send-badge-top" class="bg-[#3d2e1e] text-[#f7931a] text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
+              BTC
+            </span>
+            <span class="text-[11px] text-gray-400">Network: Bitcoin</span>
+          </div>
+
+          <div class="flex justify-between items-start gap-3">
+            <div class="break-all">
+              <p class="text-xs text-gray-400 mb-1">Changelly address (<span class="send-currency">BTC</span>)</p>
+              <p id="wallet-address" class="text-[13px] font-semibold text-white leading-snug">
+                bc1qddplre5jtg4297wzzs74e8pfvl4lesdy8lhtar
+              </p>
+            </div>
+            <button onclick="copyText('wallet-address', this)" class="text-[#10b981] hover:text-[#34d399] p-1.5 transition shrink-0" title="Copy Address">
+              <i class="fa-regular fa-copy text-xl"></i>
+            </button>
+          </div>
+
+          <!-- QR Code Button -->
+          <button onclick="toggleQRModal()" class="w-full mt-4 bg-[#10a352] hover:bg-[#0e8f48] active:scale-[0.99] text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition shadow-md">
+            <i class="fa-solid fa-qrcode text-lg"></i>
+            <span>QR code</span>
+          </button>
+
+          <!-- Simulate Payment Button (ปุ่มจำลองการโอนเงินเพื่อดูสถานะถัดไป) -->
+          <button onclick="simulatePaymentSent()" class="w-full mt-2.5 bg-[#252830] hover:bg-[#2f333d] text-gray-300 text-xs font-medium py-2 rounded-lg border border-[#363a45] transition">
+            <i class="fa-solid fa-paper-plane mr-1.5 text-[#10b981]"></i> Simulate "I have sent 1 BTC"
+          </button>
+        </div>
+
+        <!-- VIEW 2: LIVE STATUS TRACKER (แสดงเมื่อกดจำลองการโอนเงินแล้ว) -->
+        <div id="status-tracker-card" class="hidden bg-[#1b1d21] rounded-xl p-5 border border-[#2a2d34] space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#10b981]">Live Status</span>
+            <span id="status-badge" class="bg-[#292215] text-[#f5c767] text-xs font-semibold px-2.5 py-1 rounded-full">
+              Confirming deposit...
+            </span>
+          </div>
+
+          <!-- Progress Steps -->
+          <div class="space-y-3 pt-1">
+            <div class="flex items-center gap-3">
+              <div id="st-1-icon" class="w-6 h-6 rounded-full bg-[#10a352] flex items-center justify-center text-xs text-white">
+                <i class="fa-solid fa-check"></i>
+              </div>
+              <span class="text-sm text-white font-medium">Waiting for payment</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div id="st-2-icon" class="w-6 h-6 rounded-full bg-[#f5c767]/20 border border-[#f5c767] flex items-center justify-center text-xs text-[#f5c767]">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+              </div>
+              <span id="st-2-text" class="text-sm text-white font-medium">Confirming on blockchain (1/2)</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div id="st-3-icon" class="w-6 h-6 rounded-full bg-[#2a2d34] flex items-center justify-center text-xs text-gray-500">
+                <i class="fa-solid fa-rotate"></i>
+              </div>
+              <span id="st-3-text" class="text-sm text-gray-400">Exchanging BTC to ETH</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div id="st-4-icon" class="w-6 h-6 rounded-full bg-[#2a2d34] flex items-center justify-center text-xs text-gray-500">
+                <i class="fa-solid fa-wallet"></i>
+              </div>
+              <span id="st-4-text" class="text-sm text-gray-400">Sending 30.47777428 ETH to wallet</span>
+            </div>
+          </div>
+
+          <button onclick="resetToPayment()" class="w-full mt-2 text-xs text-gray-400 hover:text-white underline pt-2">
+            ← Back to Payment Address
+          </button>
+        </div>
+
+        <!-- Time Remaining Warning Box -->
+        <div id="timer-box" class="bg-[#292215] border border-[#3d321c] rounded-xl p-4 space-y-2">
+          <div class="flex items-center gap-2 text-base font-semibold">
+            <span class="text-[#d4a84f]">Time remaining</span>
+            <span id="countdown" class="text-[#f5c767] font-bold tracking-wider">00:14:46</span>
+          </div>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            You have 15 minutes to send funds otherwise the transaction will be canceled automatically
+          </p>
+          <p class="text-xs text-gray-400">
+            The exchange will be initiated once the funds are received.
+          </p>
+        </div>
+
+        <!-- Help Banner -->
+        <div onclick="toggleHelpModal()" class="bg-[#15221c] border border-[#1d5e3d] rounded-xl px-4 py-3.5 flex justify-between items-center cursor-pointer hover:bg-[#192b23] transition">
+          <span class="text-xs sm:text-sm text-gray-200 font-medium">Not sure what to do next?</span>
+          <span class="text-xs sm:text-sm text-[#10b981] font-semibold hover:underline">Learn more</span>
+        </div>
+
+        <!-- Transaction Details Section -->
+        <div class="pt-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white">Transaction details</h2>
+            <span class="text-[11px] text-gray-500">Floating rate</span>
+          </div>
+
+          <!-- Transaction ID -->
+          <div>
+            <p class="text-xs text-gray-400 mb-0.5">Transaction ID</p>
+            <div class="flex items-center gap-2.5">
+              <span id="tx-id" class="text-sm font-semibold text-white">h8432jvad00il5ej</span>
+              <button onclick="copyText('tx-id', this)" class="text-[#10b981] hover:text-[#34d399] transition" title="Copy Transaction ID">
+                <i class="fa-regular fa-copy text-base"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Timeline / Exchange Flow -->
+          <div class="relative space-y-5 pl-1">
+            <!-- Vertical Connector Line -->
+            <div class="absolute left-[19px] top-6 bottom-6 w-[2px] bg-[#2a2d34]"></div>
+
+            <!-- You send -->
+            <div class="flex items-center gap-3.5 relative z-10">
+              <div class="w-8 h-8 rounded-full bg-[#10a352] flex items-center justify-center text-white shrink-0">
+                <i class="fa-solid fa-arrow-right text-sm"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-400">You send</p>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span id="send-amount" class="text-sm font-bold text-white">1 BTC</span>
+                  <span class="bg-[#3d2e1e] text-[#f7931a] text-[10px] font-bold px-1.5 py-0.5 rounded send-currency">BTC</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Exchange rate -->
+            <div class="flex items-center gap-3.5 relative z-10">
+              <div class="w-8 h-8 rounded-full bg-[#24272c] flex items-center justify-center text-gray-300 shrink-0">
+                <i class="fa-solid fa-xmark text-sm"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-400">Exchange rate</p>
+                <p id="exchange-rate" class="text-sm font-semibold text-white mt-0.5">1 BTC = 30.47777428 ETH</p>
+              </div>
+            </div>
+
+            <!-- You get -->
+            <div class="flex items-center gap-3.5 relative z-10">
+              <div class="w-8 h-8 rounded-full bg-[#10a352] flex items-center justify-center text-white shrink-0">
+                <i class="fa-solid fa-equals text-sm"></i>
+              </div>
+              <div>
+                <p class="text-xs text-gray-400">You get</p>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span id="get-amount" class="text-sm font-bold text-white">30.47777428 ETH</span>
+                  <span class="bg-[#232b42] text-[#627eea] text-[10px] font-bold px-1.5 py-0.5 rounded get-currency">ETH</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Destination Address -->
+          <div class="pt-2">
+            <div class="flex justify-between items-center mb-1">
+              <p class="text-xs text-gray-400">Destination address (<span class="get-currency">ETH</span>)</p>
+              <button onclick="copyText('dest-address', this)" class="text-[#10b981] text-xs hover:underline">Copy</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 break-all">
+              <span id="dest-address" class="text-xs font-semibold text-white">0x4B156e0D4dA496F866DC15cF125B0F98eda4644e</span>
+              <span class="bg-[#232b42] text-[#627eea] text-[10px] font-bold px-1.5 py-0.5 rounded get-currency">ETH</span>
+            </div>
+          </div>
+
+          <!-- Refund Address -->
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <p class="text-xs text-gray-400">Refund address (<span class="send-currency">BTC</span>)</p>
+              <button onclick="copyText('refund-address', this)" class="text-[#10b981] text-xs hover:underline">Copy</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 break-all">
+              <span id="refund-address" class="text-xs font-semibold text-white">1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa</span>
+              <span class="bg-[#3d2e1e] text-[#f7931a] text-[10px] font-bold px-1.5 py-0.5 rounded send-currency">BTC</span>
+            </div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 w-full max-w-[420px] bg-[#181a1f] border-t border-[#262930] px-4 py-2.5 flex items-center justify-between z-20">
+      <button onclick="showToast('Explore section')" class="flex flex-col items-center text-gray-400 hover:text-white gap-1">
+        <i class="fa-regular fa-compass text-lg"></i>
+        <span class="text-[10px]">Explore</span>
+      </button>
+      <button onclick="toggleSearchModal()" class="flex flex-col items-center text-white gap-1">
+        <i class="fa-solid fa-clock-rotate-left text-lg text-[#10b981]"></i>
+        <span class="text-[10px]">History</span>
+      </button>
+      <button onclick="toggleHelpModal()" class="flex flex-col items-center text-gray-400 hover:text-white gap-1">
+        <i class="fa-regular fa-comment-dots text-lg"></i>
+        <span class="text-[10px]">Support</span>
+      </button>
+      <button onclick="showToast('Settings')" class="flex flex-col items-center text-gray-400 hover:text-white gap-1">
+        <i class="fa-regular fa-user text-lg"></i>
+        <span class="text-[10px]">Settings</span>
+      </button>
+      <!-- Floating Exchange Action Button -->
+      <button onclick="resetToPayment()" class="w-12 h-12 rounded-full bg-[#1a2e22] border-2 border-[#a3e635] flex items-center justify-center text-[#a3e635] shadow-lg hover:scale-105 transition" title="New Exchange">
+        <i class="fa-solid fa-right-left text-lg"></i>
+      </button>
+    </nav>
+
+    <!-- MODAL 1: QR Code Popup Modal -->
+    <div id="qr-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#1b1d21] border border-[#2a2d34] rounded-2xl p-6 max-w-xs w-full text-center space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-white">Scan BTC QR Code</h3>
+          <button onclick="toggleQRModal()" class="text-gray-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+        <div class="bg-white p-4 rounded-xl inline-block">
+          <img id="qr-image" src="https://qrserver.com" alt="BTC QR Code" class="w-44 h-44">
+        </div>
+        <p id="qr-address-text" class="text-xs text-gray-400 break-all">bc1qddplre5jtg4297wzzs74e8pfvl4lesdy8lhtar</p>
+        <button onclick="copyText('qr-address-text', this)" class="w-full bg-[#10a352] hover:bg-[#0e8f48] text-white py-2.5 rounded-lg font-medium text-sm flex items-center justify-center gap-2">
+          <i class="fa-regular fa-copy"></i> Copy Address
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Lookup / Edit Transaction ID Modal -->
+    <div id="search-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#1b1d21] border border-[#2a2d34] rounded-2xl p-5 max-w-xs w-full space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-white">Lookup Transaction ID</h3>
+          <button onclick="toggleSearchModal()" class="text-gray-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs text-gray-400">Enter Changelly Transaction ID</label>
+          <input id="input-tx-id" type="text" value="h8432jvad00il5ej" class="w-full bg-[#121316] border border-[#2f333d] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]">
+        </div>
+        <div class="flex gap-2">
+          <button onclick="updateTransactionID()" class="flex-1 bg-[#10a352] hover:bg-[#0e8f48] text-white py-2 rounded-lg font-medium text-sm">
+            Load ID
+          </button>
+          <button onclick="toggleSearchModal()" class="px-4 bg-[#262930] text-gray-300 py-2 rounded-lg text-sm">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 3: Help / Instructions Modal -->
+    <div id="help-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+      <div class="bg-[#1b1d21] border border-[#2a2d34] rounded-2xl p-5 max-w-xs w-full space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-semibold text-white">How to complete payment</h3>
+          <button onclick="toggleHelpModal()" class="text-gray-400 hover:text-white">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+        <ol class="text-xs text-gray-300 space-y-2 list-decimal pl-4 leading-relaxed">
+          <li>Copy the <strong>Changelly address (BTC)</strong> or scan the QR code using your crypto wallet.</li>
+          <li>Send the exact amount of <strong>1 BTC</strong> within the 15-minute window.</li>
+          <li>Save your Transaction ID (<strong>h8432jvad00il5ej</strong>) for support inquiries.</li>
+          <li>Once confirmed on the Bitcoin network, <strong>30.47777428 ETH</strong> will be sent to your destination address automatically.</li>
+        </ol>
+        <button onclick="toggleHelpModal()" class="w-full bg-[#10a352] text-white py-2 rounded-lg font-medium text-sm mt-2">
+          Got it
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-[#10a352] text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+      Copied to clipboard!
+    </div>
+
+  </div>
+
+  <!-- Interactive JavaScript -->
+  <script>
+    // แสดงแถบแจ้งเตือน Toast
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.innerText = message;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    }
+
+    // ฟังก์ชันคัดลอกข้อความ (Copy to Clipboard)
+    function copyText(elementId, btnElement) {
+      const text = document.getElementById(elementId).innerText.trim();
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Copied: ' + (text.length > 18 ? text.substring(0, 18) + '...' : text));
+
+        const icon = btnElement.querySelector('i');
+        if (icon) {
+          icon.classList.remove('fa-regular', 'fa-copy');
+          icon.classList.add('fa-solid', 'fa-check');
+          setTimeout(() => {
+            icon.classList.remove('fa-solid', 'fa-check');
+            icon.classList.add('fa-regular', 'fa-copy');
+          }, 1500);
+        }
+      });
+    }
+
+    // เปิด/ปิด Modals
+    function toggleQRModal() {
+      document.getElementById('qr-modal').classList.toggle('hidden');
+    }
+    function toggleSearchModal() {
+      document.getElementById('search-modal').classList.toggle('hidden');
+    }
+    function toggleHelpModal() {
+      document.getElementById('help-modal').classList.toggle('hidden');
+    }
+    function toggleStepDetails() {
+      document.getElementById('step-dropdown').classList.toggle('hidden');
+      document.getElementById('step-chevron').classList.toggle('rotate-180');
+    }
+
+    // อัปเดต Transaction ID ใหม่
+    function updateTransactionID() {
+      const newId = document.getElementById('input-tx-id').value.trim();
+      if (!newId) return;
+      document.getElementById('tx-id').innerText = newId;
+      document.getElementById('header-tx-badge').innerText = newId.substring(0, 6) + '...';
+      toggleSearchModal();
+      showToast('Loaded Transaction ID: ' + newId);
+    }
+
+    // จำลองขั้นตอนหลังโอนเงินสำเร็จ (Simulation Flow)
+    let simTimeouts = [];
+    function simulatePaymentSent() {
+      document.getElementById('payment-card').classList.add('hidden');
+      document.getElementById('timer-box').classList.add('hidden');
+      document.getElementById('status-tracker-card').classList.remove('hidden');
+      document.getElementById('header-title').innerText = 'Processing';
+      document.getElementById('step-text').innerText = 'Exchanging funds';
+
+      // Step 2 -> Step 3 (หลังผ่านไป 3 วินาที)
+      simTimeouts.push(setTimeout(() => {
+        document.getElementById('status-badge').innerText = 'Exchanging...';
+        document.getElementById('st-2-icon').className = 'w-6 h-6 rounded-full bg-[#10a352] flex items-center justify-center text-xs text-white';
+        document.getElementById('st-2-icon').innerHTML = '<i class="fa-solid fa-check"></i>';
+        document.getElementById('st-2-text').innerText = 'Deposit confirmed (2/2)';
+
+        document.getElementById('st-3-icon').className = 'w-6 h-6 rounded-full bg-[#f5c767]/20 border border-[#f5c767] flex items-center justify-center text-xs text-[#f5c767]';
+        document.getElementById('st-3-icon').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+        document.getElementById('st-3-text').className = 'text-sm text-white font-medium';
+      }, 3000));
+
+      // Step 3 -> Step 4 Completed (หลังผ่านไป 6 วินาที)
+      simTimeouts.push(setTimeout(() => {
+        document.getElementById('status-badge').className = 'bg-[#152e21] text-[#10b981] text-xs font-semibold px-2.5 py-1 rounded-full';
+        document.getElementById('status-badge').innerText = 'Completed';
+        document.getElementById('header-title').innerText = 'Completed';
+        document.getElementById('step-text').innerText = 'Transaction finished';
+
+        document.getElementById('st-3-icon').className = 'w-6 h-6 rounded-full bg-[#10a352] flex items-center justify-center text-xs text-white';
+        document.getElementById('st-3-icon').innerHTML = '<i class="fa-solid fa-check"></i>';
+
+        document.getElementById('st-4-icon').className = 'w-6 h-6 rounded-full bg-[#10a352] flex items-center justify-center text-xs text-white';
+        document.getElementById('st-4-icon').innerHTML = '<i class="fa-solid fa-check"></i>';
+        document.getElementById('st-4-text').className = 'text-sm text-[#10b981] font-bold';
+        showToast('Exchange completed! 30.47777428 ETH sent.');
+      }, 6000));
+    }
+
+    // รีเซ็ตกลับสู่หน้า Payment เริ่มต้น
+    function resetToPayment() {
+      simTimeouts.forEach(clearTimeout);
+      document.getElementById('payment-card').classList.remove('hidden');
+      document.getElementById('timer-box').classList.remove('hidden');
+      document.getElementById('status-tracker-card').classList.add('hidden');
+      document.getElementById('header-title').innerText = 'Payment';
+      document.getElementById('step-text').innerText = 'Make a payment';
+
+      // Reset icons
+      document.getElementById('status-badge').className = 'bg-[#292215] text-[#f5c767] text-xs font-semibold px-2.5 py-1 rounded-full';
+      document.getElementById('status-badge').innerText = 'Confirming deposit...';
+      document.getElementById('st-2-icon').className = 'w-6 h-6 rounded-full bg-[#f5c767]/20 border border-[#f5c767] flex items-center justify-center text-xs text-[#f5c767]';
+      document.getElementById('st-2-icon').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+      document.getElementById('st-2-text').innerText = 'Confirming on blockchain (1/2)';
+      document.getElementById('st-3-icon').className = 'w-6 h-6 rounded-full bg-[#2a2d34] flex items-center justify-center text-xs text-gray-500';
+      document.getElementById('st-3-icon').innerHTML = '<i class="fa-solid fa-rotate"></i>';
+      document.getElementById('st-3-text').className = 'text-sm text-gray-400';
+      document.getElementById('st-4-icon').className = 'w-6 h-6 rounded-full bg-[#2a2d34] flex items-center justify-center text-xs text-gray-500';
+      document.getElementById('st-4-icon').innerHTML = '<i class="fa-solid fa-wallet"></i>';
+      document.getElementById('st-4-text').className = 'text-sm text-gray-400';
+    }
+
+    // ระบบนับเวลาถอยหลัง (เริ่มที่ 14 นาที 46 วินาที ตามภาพ)
+    let totalSeconds = (14 * 60) + 46;
+    const countdownEl = document.getElementById('countdown');
+
+    const timer = setInterval(() => {
+      if (totalSeconds <= 0) {
+        clearInterval(timer);
+        countdownEl.innerText = "00:00:00";
+        countdownEl.classList.replace('text-[#f5c767]', 'text-red-500');
+        return;
+      }
+      totalSeconds--;
+      const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      countdownEl.innerText = `${hrs}:${mins}:${secs}`;
+    }, 1000);
+  </script>
+</body>
+</html>
+
+
+import hashlib
+import hmac
+import json
+import requests
+
+# ใส่ API Key และ API Secret ที่ได้จาก Changelly
+API_KEY = 'YOUR_CHANGELLY_API_KEY'
+API_SECRET = 'YOUR_CHANGELLY_API_SECRET'
+API_URL = 'https://changelly.com'
+
+# ข้อมูลคำสั่งเช็กสถานะธุรกรรม h8432jvad00il5ej
+payload = {
+    "id": "test",
+    "jsonrpc": "2.0",
+    "method": "getStatus",
+    "params": {
+        "id": "h8432jvad00il5ej"
+    }
+}
+
+serialized_data = json.dumps(payload)
+sign = hmac.new(
+    API_SECRET.encode('utf-8'),
+    serialized_data.encode('utf-8'),
+    hashlib.sha512
+).hexdigest()
+
+headers = {
+    'Content-Type': 'application/json',
+    'api-key': API_KEY,
+    'sign': sign
+}
+
+response = requests.post(API_URL, headers=headers, data=serialized_data)
+print("Transaction Status:", response.json())
