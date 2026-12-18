@@ -1,0 +1,14 @@
+token:
+  name: ETPC
+  symbol: ETPC
+  decimals: 8
+
+supply:
+  total_supply: 21000000
+  maximum_supply: 21000000
+  minting: disabled_after_deployment
+  burning: optional
+
+network:
+  blockchain: Ethereum
+  standard: ERC-20
