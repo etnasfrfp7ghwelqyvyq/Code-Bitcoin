@@ -1,0 +1,74 @@
+const express = require('express');
+const axios = require('axios');
+const app = express();
+
+// ใช้สำหรับอ่าน JSON Body ที่ส่งเข้ามาใน Request
+app.use(express.json());
+
+// ตัวแปรจำลองสำหรับเก็บข้อมูลใน Memory (สามารถเปลี่ยนเป็น Database จริงได้)
+const importedMemory = new Map();
+
+// Endpoint: /import-memory
+app.post('/import-memory', async (req, res) => {
+  try {
+    // 1. รับค่า Address และ API Gateway จาก Request Body (หรือกำหนดค่าเริ่มต้นตามที่คุณระบุ)
+    const { 
+      address = 'bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6', 
+      gatewayUrl = 'https://api.blockchain.info/explorer-gateway-kt',
+      walletSource = 'OneKey'
+    } = req.body;
+
+    // 2. ตรวจสอบความถูกต้องของ Address เบื้องต้น (Bitcoin Native SegWit - bc1)
+    if (!address || !address.startsWith('bc1')) {
+      return res.status(400).json({ 
+        status: 'error', 
+        message: 'รูปแบบ Bitcoin Address ไม่ถูกต้อง' 
+      });
+    }
+
+    // 3. ดึงข้อมูลของ Address จาก Blockchain API Gateway
+    // (หมายเหตุ: Path ของ API อาจต้องปรับตาม Document จริงของ gateway-kt เช่น /address/ หรือ /rawaddr/)
+    const response = await axios.get(`${gatewayUrl}/address/${address}`);
+    const addressData = response.data;
+
+    // 4. จัดเตรียมโครงสร้างข้อมูลก่อนบันทึกลง Memory
+    const memoryRecord = {
+      source: walletSource,
+      address: address,
+      balance: addressData.balance || 0, // ยอดคงเหลือ (หน่วย Satoshi)
+      totalReceived: addressData.total_received || 0,
+      txCount: addressData.n_tx || 0,
+      importedAt: new Date().toISOString(),
+      rawData: addressData // เก็บข้อมูลดิบทั้งหมดเผื่อเรียกใช้งานต่อ
+    };
+
+    // 5. บันทึกข้อมูลลง Memory โดยใช้ Address เป็น Key
+    importedMemory.set(address, memoryRecord);
+
+    // 6. ส่งผลลัพธ์กลับไปยังผู้เรียกใช้งาน
+    return res.status(200).json({
+      status: 'success',
+      message: `นำเข้าข้อมูลจาก ${walletSource} สำเร็จ`,
+      data: {
+        address: memoryRecord.address,
+        balance: memoryRecord.balance,
+        txCount: memoryRecord.txCount,
+        importedAt: memoryRecord.importedAt
+      }
+    });
+
+  } catch (error) {
+    console.error('Import Error:', error.message);
+    return res.status(500).json({
+      status: 'error',
+      message: 'ไม่สามารถดึงข้อมูลจาก Blockchain API ได้',
+      details: error.response ? error.response.data : error.message
+    });
+  }
+});
+
+// เริ่มต้นรัน Server
+const PORT = 3000;
+app.listen(PORT, () => {
+  console.log(`Server กำลังทำงานที่ http://localhost:${PORT}`);
+});
