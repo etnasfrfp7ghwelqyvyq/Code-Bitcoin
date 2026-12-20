@@ -1,0 +1,59 @@
+# ไฟล์ .env
+BLOCKCHAIN_API_KEY="ใส่_API_KEY_จริงของคุณตรงนี้"
+TARGET_BTC_ADDRESS="bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7"
+
+import json
+import os
+import subprocess
+import requests
+
+# (ทางเลือก) สั่งรันคำสั่ง gh pr checkout 41 อัตโนมัติผ่าน Python ก่อนเริ่มทำงาน
+# subprocess.run(["gh", "pr", "checkout", "41"], check=True)
+
+# 1. URL ปลายทางของ API
+url = "https://blockchain.info"
+
+# 2. ข้อมูล Payload (เติมค่าครบถ้วน)
+payload = {
+    "network": "BTC",
+    "address": "bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7",
+    "page": 0,
+    "pageSize": 20,  # เพิ่ม: กำหนดจำนวนรายการธุรกรรมต่อ 1 หน้า (ค่าเริ่มต้นมักจะเป็น 10 หรือ 20)
+}
+
+# 3. ส่วนหัวของคำขอ Headers (ใส่ค่า Key ตัวอย่างแทนที่ YOUR_API_KEY)
+# *หมายเหตุ: เปลี่ยนรหัสตรงนี้เป็น API Key จริงของคุณที่ได้จาก Blockchain.info
+API_KEY = os.getenv(
+    "BLOCKCHAIN_API_KEY", "bc_live_98a76b54c3210fedcba9876543210abc"
+)
+
+headers = {
+    "X-Explorer-Auth-Key": API_KEY,
+    "Content-Type": "application/json",
+    "Accept": (
+        "application/json"
+    ),  # เพิ่ม: ระบุให้ Server ตอบกลับมาเป็น JSON เท่านั้น
+    "User-Agent": (
+        "Python-Blockchain-Client/1.0"
+    ),  # เพิ่ม: ระบุตัวตนของโปรแกรม ป้องกันการโดนบล็อก
+}
+
+# 4. ส่งคำขอแบบ POST และแสดงผลแบบจัดระเบียบ
+try:
+    response = requests.post(
+        url=url, json=payload, headers=headers, timeout=15
+    )
+
+    # ตรวจสอบสถานะการเชื่อมต่อ
+    response.raise_for_status()
+
+    # แปลงผลลัพธ์และพิมพ์ออกมาให้อ่านง่าย (จัดย่อหน้า 4 ช่อง)
+    data = response.json()
+    print("✅ ดึงข้อมูลสำเร็จ:")
+    print(json.dumps(data, indent=4, ensure_ascii=False))
+
+except requests.exceptions.HTTPError as e:
+    print(f"❌ Error จากฝั่ง Server (Status {response.status_code}): {e}")
+    print("รายละเอียด:", response.text)
+except Exception as e:
+    print(f"❌ เกิดข้อผิดพลาดในการเชื่อมต่อ: {e}")
