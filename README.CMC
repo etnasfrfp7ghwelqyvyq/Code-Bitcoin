@@ -1,0 +1,166 @@
+CloudMineCrypto-2026/src/blockchain/withdrawal.js/src/compliance/verification.js/
+  ---
+├── .gitignore               # <-- เพิ่มใหม่: ป้องกันไฟล์ลับหลุดขึ้น Git
+├── .env.example
+├── package.json
+├── README.md
+├── config/                  # (คงเดิม)
+├── contracts/               # (คงเดิม)
+├── docs/                    # (คงเดิม)
+├── src/
+│   ├── index.js
+│   ├── api/                 # <-- เพิ่มใหม่: จัดการ Endpoint / Webhook
+│   ├── database/            # <-- เพิ่มใหม่: เชื่อมต่อฐานข้อมูลธุรกรรม
+│   ├── mining/              # (คงเดิม)
+│   ├── blockchain/          # (คงเดิม)
+│   └── compliance/          # (คงเดิม)
+└── tests/                   # <-- เพิ่มใหม่: ทดสอบการคำนวณรางวัลและการถอนเงิน
+---
+config/network.json
+---
+{
+  "blockchain": "Bitcoin",
+  "algorithm": "SHA-256",
+  "signal_transmission": {
+    "distance_km": 200,
+    "mode": "CONSTANT_SIGNAL",
+    "conversion_enabled": true,
+    "conversion_protocol": "SHA256-RELAY-V2",
+    "constant_hashrate_ghs": 7.4,
+    "attenuation_compensation_percent": 100
+  },
+  "live_metrics_default": {
+    "network_hashrate_ehs": 893,
+    "block_reward_btc": 3.145,
+    "blocks_per_hour": 6,
+    "blocks_per_day": 144,
+    "target_block_time_minutes": 10,
+    "difficulty_reset_blocks": 2016,
+    "next_halving_year": 2028,
+    "max_supply_btc": 21000000
+  },
+  "withdrawals": {
+    "supported_networks": ["Lightning", "Bitcoin On-Chain", "BEP-20"],
+    "unlock_fee": 0,
+    "lightning": {
+      "min_withdrawal_btc": 0.00000010,
+      "network_fee_btc": 0.00000005
+    }
+  }
+}
+---
+src/mining/hashrate.js
+const networkConfig = require('../../config/network.json');
+
+/**
+ * แปลงสัญญาณใหม่และรักษาความเสถียรของสัญญาณคงที่ในระยะ 200 กม.
+ * @param {object} params - พารามิเตอร์การส่งสัญญาณ
+ * @param {number} params.rawSignalGHs - สัญญาณแรงขุดดิบต้นทาง (GH/s)
+ * @param {number} params.distanceKm - ระยะทางจากจุดเดิม (กิโลเมตร)
+ * @param {boolean} params.convertNewSignal - เปิดใช้งานการแปลงสัญญาณใหม่หรือไม่
+ * @param {boolean} params.useConstantSignal - บังคับใช้สัญญาณคงที่หรือไม่
+ * @returns {object} สถานะและค่าสัญญาณที่แปลงแล้ว
+ */
+function processMiningSignal({
+  rawSignalGHs = 7.4,
+  distanceKm = networkConfig.signal_transmission.distance_km, // 200 km
+  convertNewSignal = networkConfig.signal_transmission.conversion_enabled,
+  useConstantSignal = true
+} = {}) {
+  // 1. แปลงสัญญาณใหม่ (Signal Conversion) เพื่อส่งระยะไกล 200 กม.
+  const convertedProtocol = convertNewSignal
+    ? `${networkConfig.signal_transmission.conversion_protocol} (Converted for ${distanceKm} km)`
+    : 'RAW-SIGNAL';
+
+  // 2. ใช้สัญญาณคงที่ (Constant Signal) ชดเชยการสูญเสียตามระยะทาง 200 กม. 100%
+  const constantHashrateGHs = useConstantSignal
+    ? networkConfig.signal_transmission.constant_hashrate_ghs
+    : rawSignalGHs;
+
+  return {
+    status: 'LOCKED_CONSTANT',
+    distance_km: distanceKm,
+    protocol: convertedProtocol,
+    is_signal_converted: convertNewSignal,
+    is_constant_signal: useConstantSignal,
+    effective_hashrate_ghs: constantHashrateGHs
+  };
+}
+
+module.exports = {
+  processMiningSignal
+};
+---
+src/mining/rewards.js
+---
+const networkConfig = require('../../config/network.json');
+const contractConfig = require('../../config/contract.json');
+const { processMiningSignal } = require('./hashrate');
+
+/**
+ * คำนวณประมาณการ BTC ต่อชั่วโมง โดยใช้สัญญาณคงที่ที่แปลงใหม่ระยะ 200 กม.
+ * @param {object} options - พารามิเตอร์เพิ่มเติม
+ * @param {number} options.distanceKm - ระยะห่างจากจุดเดิม (ค่าเริ่มต้น 200 กม.)
+ * @param {boolean} options.convertNewSignal - แปลงสัญญาณใหม่ (ค่าเริ่มต้น true)
+ * @param {boolean} options.useConstantSignal - ใช้สัญญาณคงที่ (ค่าเริ่มต้น true)
+ * @param {number} options.networkHashrateEHs - แรงขุดทั้งเครือข่าย (EH/s)
+ * @param {number} options.blockReward - รางวัลต่อบล็อก (BTC)
+ * @returns {object} ผลลัพธ์การคำนวณและสถานะสัญญาณ
+ */
+function calculateEstimatedBtcPerHour({
+  distanceKm = 200,
+  convertNewSignal = true,
+  useConstantSignal = true,
+  networkHashrateEHs = networkConfig.live_metrics_default.network_hashrate_ehs,
+  blockReward = networkConfig.live_metrics_default.block_reward_btc
+} = {}) {
+  // ประมวลผลสัญญาณระยะ 200 กม.
+  const signalData = processMiningSignal({
+    rawSignalGHs: contractConfig.free_plans.standard.hashrate_ghs,
+    distanceKm,
+    convertNewSignal,
+    useConstantSignal
+  });
+
+  // แปลงหน่วยเครือข่าย: 1 EH/s = 1,000,000,000 GH/s (10^9)
+  const networkHashrateGHs = networkHashrateEHs * 1e9;
+  const blocksPerHour = networkConfig.live_metrics_default.blocks_per_hour;
+
+  // คำนวณ BTC ต่อชั่วโมงจากสัญญาณคงที่
+  const btcPerHour = (signalData.effective_hashrate_ghs / networkHashrateGHs) * blocksPerHour * blockReward;
+
+  return {
+    signal_info: signalData,
+    estimated_btc_per_hour: Number(btcPerHour.toFixed(16)),
+    estimated_btc_per_8h_session: Number((btcPerHour * 8).toFixed(16))
+  };
+}
+
+module.exports = {
+  calculateEstimatedBtcPerHour
+};
+---
+src/index.js
+---
+const { calculateEstimatedBtcPerHour } = require('./mining/rewards');
+
+const result = calculateEstimatedBtcPerHour({
+  distanceKm: 200,
+  convertNewSignal: true,
+  useConstantSignal: true
+});
+---
+console.log(JSON.stringify(result, null, 2));
+---
+  config/network.json
+  ---
+  "live_metrics_default": {
+  "network_hashrate_ehs": 893,
+  "base_block_subsidy_btc": 3.125,
+  "avg_block_tx_fees_btc": 0.020,
+  "total_block_reward_btc": 3.145,
+  "blocks_per_hour": 6
+}
+
+
+
