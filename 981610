@@ -1,0 +1,345 @@
+ETPC — BTC Transaction Record
+Project: ETPC Bitcoin Infrastructure
+Document: Transaction Registration & Verification
+Version: 1.0.0
+Network: Bitcoin Mainnet
+Asset: BTC
+Protocol: Bitcoin P2P
+API Provider: Mempool.space
+Transaction Format: Bitcoin Transaction / Raw Hex
+Address Standard: Native SegWit
+Script Type: P2WPKH
+Encoding: Bech32
+Transaction Identification
+Parameter
+Value
+Project ID
+ETPC
+Transaction ID
+452d77bea0541fa592e491f618ee0a566f261540e3a1945a3a785c1d0df4fb89
+Block Hash
+00000000000000000000a6cb56198d4d3e18deef6c026f9e90d0120cfed871f9
+Network
+Bitcoin Mainnet
+Asset
+BTC
+Transaction Type
+On-chain
+Explorer
+Mempool.space
+Verification
+Pending
+2. Destination Wallet
+Parameter
+Value
+Account Name
+ETPC Receiving Wallet
+Account Tag
+ETPC_BTC_DESTINATION
+Wallet Address
+bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6
+Address Format
+Bech32
+Script Type
+P2WPKH
+Network
+Bitcoin Mainnet
+Role
+Transaction Recipient
+Hex Data
+00000000000000000000a6cb56198d4d3e18deef6c026f9e90d0120cfed871f9
+Mempool.space API Configuration
+MEMPOOL_CONFIG = {
+    "provider": "Mempool.space",
+    "network": "mainnet",
+    "base_url": "https://mempool.space/api",
+
+    "endpoints": {
+        "transaction": "/tx/{txid}",
+        "transaction_status": "/tx/{txid}/status",
+        "transaction_hex": "/tx/{txid}/hex",
+        "block": "/block/{hash}",
+        "address": "/address/{address}",
+        "address_transactions": "/address/{address}/txs",
+        "address_utxo": "/address/{address}/utxo",
+        "recommended_fees": "/v1/fees/recommended"
+    }ETPC Transaction Parameters
+{
+  "project": {
+    "name": "ETPC",
+    "version": "1.0.0",
+    "module": "ETPC_BTC_TRANSACTION",
+    "environment": "production"
+  },
+  "blockchain": {
+    "name": "Bitcoin",
+    "network": "Mainnet",
+    "chain": "BTC",
+    "protocol": "Bitcoin P2P",
+    "consensus": "Proof of Work"
+  },
+  "transaction": {
+    "txid": "452d77bea0541fa592e491f618ee0a566f261540e3a1945a3a785c1d0df4fb89",
+    "block_hash": "00000000000000000000a6cb56198d4d3e18deef6c026f9e90d0120cfed871f9",
+    "transaction_type": "ON_CHAIN",
+    "status": "PENDING_VERIFICATION",
+    "confirmations": null,
+    "block_height": null,
+    "block_time": null
+  },
+  "hex": {
+    "value": "00000000000000000000a6cb56198d4d3e18deef6c026f9e90d0120cfed871f9",
+    "length": 64,
+    "encoding": "HEX",
+    "data_type": "BLOCK_HASH_CANDIDATE"
+  },
+  "wallet": {
+    "account_name": "ETPC_Receiving_Wallet",
+    "tag": "ETPC_BTC_DESTINATION",
+    "address": "bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6",
+    "address_type": "P2WPKH",
+    "encoding": "BECH32",
+    "network": "MAINNET",
+    "role": "RECIPIENT"
+  },
+  "amount": {
+    "asset": "BTC",
+    "value_btc": null,
+    "value_satoshi": null,
+    "status": "NOT_YET_VERIFIED"
+  },
+  "fee": {
+    "asset": "BTC",
+    "network_fee_satoshi": null,
+    "network_fee_btc": null,
+    "commission_rate": null,
+    "status": "NOT_YET_VERIFIED"
+  },
+  "provider": {
+    "name": "Mempool.space",
+    "base_url": "https://mempool.space/api"
+  }
+}Python Verification System
+import requests
+import json
+
+# =====================================
+# ETPC BITCOIN CONFIGURATION
+# =====================================
+
+PROJECT_NAME = "ETPC"
+VERSION = "1.0.0"
+
+NETWORK = "mainnet"
+BASE_URL = "https://mempool.space/api"
+
+TXID = (
+    "452d77bea0541fa592e491f618ee0a566"
+    "f261540e3a1945a3a785c1d0df4fb89"
+)
+
+BLOCK_HASH = (
+    "00000000000000000000a6cb56198d4d"
+    "3e18deef6c026f9e90d0120cfed871f9"
+)
+
+DESTINATION_ADDRESS = (
+    "bc1qc9jrpufhwhuvs5m6hp9yttw53"
+    "tfugnlm9ny5r6"
+)
+
+# =====================================
+# API REQUEST
+# =====================================
+
+def api_get(endpoint):
+
+    response = requests.get(
+        f"{BASE_URL}{endpoint}",
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+# =====================================
+# TRANSACTION VERIFICATION
+# =====================================
+
+def verify_transaction():
+
+    tx = api_get(f"/tx/{TXID}")
+
+    status = tx.get("status", {})
+
+    outputs = []
+
+    for index, output in enumerate(tx.get("vout", [])):
+
+        if output.get("scriptpubkey_address") == DESTINATION_ADDRESS:
+
+            value = output.get("value", 0)
+
+            outputs.append({
+                "vout": index,
+                "address": DESTINATION_ADDRESS,
+                "value_satoshi": value,
+                "value_btc": value / 100000000
+            })
+
+    confirmed = status.get("confirmed", False)
+
+    actual_block_hash = status.get("block_hash")
+
+    block_hash_match = (
+        actual_block_hash == BLOCK_HASH
+        if confirmed else False
+    )
+
+    result = {
+        "project": PROJECT_NAME,
+        "version": VERSION,
+        "network": NETWORK,
+
+        "transaction": {
+            "txid": tx.get("txid"),
+            "block_hash_expected": BLOCK_HASH,
+            "block_hash_actual": actual_block_hash,
+            "block_hash_match": block_hash_match,
+            "confirmed": confirmed,
+            "block_height": status.get("block_height"),
+            "block_time": status.get("block_time")
+        },
+
+        "destination": {
+            "address": DESTINATION_ADDRESS,
+            "outputs": outputs,
+            "output_found": len(outputs) > 0
+        },
+
+        "totals": {
+            "received_satoshi": sum(
+                item["value_satoshi"] for item in outputs
+            ),
+            "received_btc": sum(
+                item["value_btc"] for item in outputs
+            )
+        },
+
+        "verification": {
+            "txid_valid": tx.get("txid") == TXID,
+            "destination_verified": len(outputs) > 0,
+            "block_verified": block_hash_match,
+            "confirmed": confirmed
+        }
+    }
+
+    return result
+
+
+# =====================================
+# EXECUTION
+# =====================================
+
+if __name__ == "__main__":
+
+    try:
+
+        result = verify_transaction()
+
+        print(json.dumps(
+            result,
+            indent=4,
+            ensure_ascii=False
+        ))
+
+    except requests.RequestException as error:
+
+        print({
+            "status": "API_ERROR",
+            "message": str(error)
+        })
+        Transaction Tags
+        Tag
+Description
+ETPC
+Project Identifier
+ETPC_BTC
+Bitcoin Asset
+BTC_MAINNET
+Mainnet Network
+ETPC_TRANSACTION
+Transaction Record
+ETPC_TXID
+Transaction Identifier
+ETPC_BLOCK_HASH
+Block Identifier
+ETPC_HEX_DATA
+Hexadecimal Data
+ETPC_BTC_DESTINATION
+Recipient Wallet
+ETPC_RECEIVING_ACCOUNT
+Receiving Account
+ETPC_P2WPKH
+Script Type
+ETPC_MEMPOOL_API
+API Provider
+ETPC_ONCHAIN_VERIFY
+On-chain Verification
+ETPC_CONFIRMATION
+Confirmation Status
+ETPC_AUDIT_RECORD
+Audit Information
+ETPC_MAINNET_RECORD
+Mainnet Record
+Transaction Status Workflow
+ETPC_TRANSACTION
+       |
+       v
+TRANSACTION_IDENTIFIED
+       |
+       v
+TXID_VERIFICATION
+       |
+       v
+BLOCK_HASH_VERIFICATION
+       |
+       v
+DESTINATION_VERIFICATION
+       |
+       v
+OUTPUT_AMOUNT_VERIFICATION
+       |
+       v
+CONFIRMATION_VERIFICATION
+       |
+       v
+ETPC_TRANSACTION_VERIFIED
+Transaction Audit Record
+Field
+Value
+Record Name
+ETPC BTC Transaction
+Record Version
+1.0.0
+Asset
+BTC
+Network
+Bitcoin Mainnet
+TXID
+452d77bea0541fa592e491f618ee0a566...
+Destination
+bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6
+Provider
+Mempool.space
+Verification Method
+Blockchain API
+Audit Type
+Transaction & Output Verification
+Execution Status
+Not yet executed
+Final Status
+Pending Verification
+https://mempool.space/tx/452d77bea0541fa592e491f618ee0a566f261540e3a1945a3a785c1d0df4fb89?utm_source=chatgpt.com
