@@ -1,0 +1,26 @@
+import struct bitcoinlib หรือ python-bitcoinlib
+
+# ข้อมูล Input
+txid = "d23c98329de42fe1e6e32904abc0b6671b824f2c1afe447bd93bde52cf48c8d"
+vout = 0
+sequence = 0xfffffffd
+witness_sig = "304402203a67dd5a6678f41792768883ad4b873eff7298c196eafa6a03ca2cb35ed3d868022016817a00fd7924b6659e9fb1ffc90a0722e20446fe8ae1de97e24b1c0956333101"
+witness_pubkey = "03743b1b8d2c825381a1a72f3c8d441b1426e55cebfaa3146b9c90a55045e7bd9c"
+
+# 1. แปลง TXID เป็น Little-Endian (กลับด้านไบต์ตามมาตรฐาน Bitcoin)
+txid_le = bytes.fromhex(txid)[::-1].hex()
+
+# 2. แปลง Vout (4 bytes Little-Endian) และ Sequence (4 bytes Little-Endian)
+vout_le = struct.pack("<I", vout).hex()
+seq_le = struct.pack("<I", sequence).hex()
+
+# 3. สร้าง Raw Input (สำหรับ SegWit scriptSig จะว่างเปล่าคือ 00)
+raw_input = f"{txid_le}{vout_le}00{seq_le}"
+
+# 4. สร้าง Raw Witness Data
+sig_len = format(len(bytes.fromhex(witness_sig)), '02x')
+pubkey_len = format(len(bytes.fromhex(witness_pubkey)), '02x')
+raw_witness = f"02{sig_len}{witness_sig}{pubkey_len}{witness_pubkey}"
+
+print("Raw Input Hex:", raw_input)
+print("Raw Witness Hex:", raw_witness)

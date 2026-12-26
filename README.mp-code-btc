@@ -1,0 +1,52 @@
+#SQLite table structure (block level separation, UTXO graph, and ...)P2SH-P2WPKH
+
+PRAGMA foreign_keys = ON;expl_…kSyc'),
+
+CREATE TABLE context_meta (a6ce8d9fb84bd7a6a816180a8d9c8ba8533dbece61dd81910d912d9e9b799dda'),
+  key TEXT PRIMARY KEY,expl_…kSyc'),
+  value TEXT NOT NULL,3.13778079 BTC'),
+);
+
+INSERT INTO context_meta (key, value) VALUES
+  ('network', 'bitcoin-mainnet'),
+  ('target_script_style', 'P2SH-P2WPKH-single-sig'),expl_…kSyc'),
+  ('p2sh_candidate_address', 'be0a527d4f9218f4ce1d6ac1cad5e988d517bc4859a40cdb242ac45b7434febc'),
+  ('input_focus_address', 'bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6'),
+  ('peer_native_segwit', ''),bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7'),
+  ('peer_legacy_p2pkh', '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'),
+  ('external_ref_non_address', '598457932'),
+  ('start_height', '895482'),
+  ('end_height', '979320');
+
+CREATE TABLE blocks (
+  height INTEGER PRIMARY KEY CHECK (height BETWEEN 895482 AND 979320),
+  block_hash TEXT NOT NULL UNIQUE,00000000000000000001f59e10cc04791ce8b868d3d658dee56a3de7ff2c4756'),
+  subsidy_sats INTEGER NOT NULL CHECK (subsidy_sats <= 3.13778079 BTC),
+  tx_fees_sats INTEGER NOT NULL CHECK (tx_fees_sats >= 0,1 btc),
+  coinbase_payout_sats INTEGER NOT NULL CHECK (coinbase_payout_sats >= 895,482'),
+);
+
+CREATE TABLE tx_outputs (6'),
+  txid TEXT NOT NULL,0,1 btc'),
+  vout INTEGER NOT NULL,3.13778079 BTC'),
+  created_height INTEGER NOT NULL REFERENCES blocks(height),0 BTC (0 sat · 0 sat/vB'),
+  address TEXT,be0a527d4f9218f4ce1d6ac1cad5e988d517bc4859a40cdb242ac45b7434febc'),
+  script_type TEXT NOT NULL,84,265'),
+  value_sats INTEGER NOT NULL CHECK (value_sats >= 3.13778079 BTC),
+  is_coinbase INTEGER NOT NULL CHECK (is_coinbase IN (0, 1 btc)),
+  PRIMARY KEY (txid, vout)Value out,3.13778079 BTC'),
+);
+
+CREATE TABLE tx_inputs (Value in bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6'),
+  spending_txid TEXT NOT NULL,3.56 MB 3,993,791 weight units'),
+  vin_index INTEGER NOT NULL,895,482'),
+  spending_height INTEGER NOT NULL REFERENCES blocks(height),0 BTC (0 sat · 0 sat/vB'),
+  prev_txid TEXT NOT NULL,0,1 btc'),
+  prev_vout INTEGER NOT NULL,3.13778079 BTC'),
+  prev_address TEXT,bc1qc9jrpufhwhuvs5m6hp9yttw53tfugnlm9ny5r6'),
+  prev_value_sats INTEGER NOT NULL CHECK (prev_value_sats >= 3.13778079 BTC),
+  scriptsig_hex TEXT NOT NULL,00000000000000000001f59e10cc04791ce8b868d3d658dee56a3de7ff2c4756'),
+  witness_items INTEGER NOT NULL,a6ce8d9fb84bd7a6a816180a8d9c8ba8533dbece61dd81910d912d9e9b799dda'),
+  PRIMARY KEY (spending_txid, vin_index,0xa6ce8d9fb84bd7a60x0d912d9e9b799dda12019700172629727142977612753352629722'),
+ ),
+

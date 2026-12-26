@@ -1,0 +1,70 @@
+import requests
+
+SOURCE = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+DESTINATION = "3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk"
+TXID = "8d78f4115176cafade1be03306104e3efda40ab97599d583dc392bbbf33dc851"
+INPUT_SATS = 11_154       # 0.00011154 BTC
+FEE_RATE_SAT_VB = 10      # ปรับตาม mempool จริง
+DUST_LIMIT_SATS = 546
+
+def find_matching_output(txid: str, address: str, expected_sats: int) -> dict:
+    url = f"https://blockstream.info{txid}"
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    tx = resp.json()
+
+    for vout, out in enumerate(tx.get("vout", [])):
+        if (
+            out.get("scriptpubkey_address") == address
+            and out.get("value") == expected_sats
+        ):
+            return {
+                "txid": txid,
+                "vout": vout,
+                "value_sats": out["value"],
+                "scriptpubkey": out.get("scriptpubkey"),
+            }
+
+    raise ValueError("ไม่พบ output ที่ตรงกับ address และจำนวน satoshis ใน txid นี้")
+
+def build_unsigned_spend(
+    source: str,
+    destination: str,
+    txid: str,
+    input_sats: int,
+    fee_rate: int,
+) -> dict:
+    utxo = find_matching_output(txid, source, input_sats)
+
+    # 1 P2PKH input (~148 vB) + 1 P2SH output (~32 vB) + overhead (~10 vB)
+    estimated_vsize = 10 + 148 + 32
+    fee_sats = estimated_vsize * fee_rate
+    send_sats = input_sats - fee_sats
+
+    if send_sats < DUST_LIMIT_SATS:
+        raise ValueError(
+            f"ยอดหลังหักค่าธรรมเนียม ({send_sats} sats) ต่ำกว่าเกณฑ์ dust ({DUST_LIMIT_SATS} sats)"
+        )
+
+    return {
+        "network": "bitcoin-mainnet",
+        "inputs": [utxo],
+        "outputs": [
+            {
+                "address": destination,
+                "value_sats": send_sats,
+            }
+        ],
+        "estimated_vsize": estimated_vsize,
+        "fee_sats": fee_sats,
+    }
+
+if __name__ == "__main__":
+    tx_plan = build_unsigned_spend(
+        SOURCE,
+        DESTINATION,
+        TXID,
+        INPUT_SATS,
+        FEE_RATE_SAT_VB,
+    )
+    print(tx_plan)

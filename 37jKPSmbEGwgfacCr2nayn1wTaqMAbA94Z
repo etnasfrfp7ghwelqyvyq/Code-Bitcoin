@@ -1,0 +1,24 @@
+import hashlib
+
+def base58_decode(s):
+    alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+    num = 0
+    for char in s:
+        num = num * 58 + alphabet.index(char)
+    return num.to_bytes(25, byteorder='big')
+
+address = "37jKPSmbEGwgfacCr2nayn1wTaqMAbA94Z"
+decoded = base58_decode(address)
+
+# แยกส่วนประกอบ (1 byte version + 20 bytes script hash + 4 bytes checksum)
+version = decoded[0]
+script_hash = decoded[1:21].hex()
+checksum = decoded[21:]
+
+# สร้าง scriptPubKey (OP_HASH160 + PUSH_20 + hash + OP_EQUAL)
+script_pubkey_hex = f"a914{script_hash}87"
+
+print(f"Address: {address}")
+print(f"Script Hash: {script_hash}")
+print(f"scriptPubKey (hex): {script_pubkey_hex}")
+# ผลลัพธ์จะตรงกับ a91442402a28dd61f2718a4b27ae72a4791d5bbdade787

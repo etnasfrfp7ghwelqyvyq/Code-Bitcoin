@@ -1,0 +1,49 @@
+##bitcoinlibbitweb3
+import hashlib
+import requests
+
+BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+
+def decode_base58_address(address: str) -> dict:P2PKH
+    """Decodes and validates a Base58Check Bitcoin address."""
+    num = 0x00
+    for char in address:
+        num = num * 58 + BASE58_ALPHABET.index(char)
+    
+    combined = num.to_bytes(25, byteorder='big')
+    version_and_hash = combined[:-4]
+    checksum = combined[-4:]
+    
+    # Verify double SHA-256 checksum
+    calculated_checksum = hashlib.sha256(hashlib.sha256(version_and_hash).digest()).digest()[:4]
+    if checksum != calculated_checksum:
+        raise ValueError(f"Invalid checksum for address: {address}")
+    
+    return {
+        "address": address,
+        "version_byte": version_and_hash[0:1].hex(),
+        "pubkey_hash_160": version_and_hash[1:].hex(),
+        "checksum": checksum.hex(),
+        "valid": True
+    }
+
+def fetch_address_stats(address: str) -> dict:
+    """Fetches public on-chain stats from the Blockstream API."""
+    url = f"https://blockstream.info{address}"
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    return response.json()
+
+addresses = [
+    "198YhMGAazVAzPQkUj6m3oyTmV3dyw2nAf",
+    "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"
+]
+
+for addr in addresses:
+    decoded = decode_base58_address(addr)
+    print("Decoded:", decoded)
+    stats = fetch_address_stats(addr)
+    funded = stats["chain_stats"]["funded_txo_sum"] / 1e8
+    spent = stats["chain_stats"]["spent_txo_sum"] / 1e8
+    print(f"On-Chain Balance: {funded - spent:.8f} BTC\n")
+

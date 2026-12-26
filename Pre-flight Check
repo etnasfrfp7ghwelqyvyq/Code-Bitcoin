@@ -1,0 +1,27 @@
+{
+  "status": "blocked_network_mismatch",
+  "deposit_target": {
+    "server": "Exness-MT5Real8",
+    "account_id": "405598233",
+    "network": "Ethereum",
+    "address": "0xb1f6e840167e42ebc838a642b4ae7ae8c7fada1c",
+    "expected_usd": 46.36
+  },
+  "funding_source": {
+    "asset": "BTC",
+    "address": "bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7",
+    "balance_usd": 46.72,
+    "planned_btc": 0.001
+  }
+}
+
+Origin
+	BTC bc1qq8dxdalmj3f89v5xm5f3y70sec9s0fa7qpesl7	Does not match the destination chain.	Can only be sent to a Bitcoin address.
+destination
+	Ethereum 0xb1f6e840167e42ebc838a642b4ae7ae8c7fada1c	Do not send BTC directly.	Only coins on the network that match the deposit page will be accepted.
+Starting balance vs. Deposit amount
+	0.001 BTC ($46.72) vs $46.36	This is not the actual net amount.	Deduct network fees and spreads before comparing to the minimum.
+Destination account
+	Exness-MT5Real8 ID 405598233	The transaction is not yet linked.	Credit will be automatically added only to transactions created from the portal.
+Limit of amount
+	balance 46.72 usd / tranfer 0.001 btc	Risk of insufficient payment.	If there's just enough, there won't be enough left to pay the BTC chain fees.0.001 BTC

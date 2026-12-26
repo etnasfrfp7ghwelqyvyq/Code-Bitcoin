@@ -1,0 +1,113 @@
+import requests
+
+SOURCES = [
+    ("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "p2pkh"),
+    ("bc1pge0tgdp5c9wmjlq3ge694fne4jterr773u9amv0m4jum", "p2tr"),
+]
+DESTINATION = "3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk"
+CHANGE_P2PKH = "16sqshhn74qsKpq1iFwWFeoJpU1KdDgjT"
+CHANGE_P2TR = "bc1p4lh8kcmy04054we50mge3mnxfmsumejvf02mzuwa2a"
+
+AMOUNT_SATS = 100_000_000  # 1 BTC
+FEE_RATE_SAT_VB = 10       # ปรับตาม mempool จริง
+DUST_P2PKH = 546
+DUST_P2TR = 330
+
+INPUT_VBYTES = {
+    "p2pkh": 148,  # legacy ECDSA
+    "p2tr": 58,    # key-path Schnorr
+}
+
+def fetch_utxos(address: str) -> list[dict]:
+    url = f"https://blockstream.info{address}/utxo"
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    return resp.json()
+
+def estimate_vsize(selected_inputs: list[dict], extra_output_vbytes: list[int]) -> int:
+    # overhead ~10.5 vB (ปัดเป็น 11), P2SH output ~32 vB
+    in_vbytes = sum(INPUT_VBYTES[u["script_type"]] for u in selected_inputs)
+    return 11 + in_vbytes + 32 + sum(extra_output_vbytes)
+
+def build_multi_input_plan(
+    sources: list[tuple[str, str]],
+    destination: str,
+    change_p2pkh: str,
+    change_p2tr: str,
+    amount_sats: int,
+    fee_rate: int,
+) -> dict:
+    pool = []
+    for address, script_type in sources:
+        for utxo in fetch_utxos(address):
+            pool.append({
+                "address": address,
+                "script_type": script_type,
+                "txid": utxo["txid"],
+                "vout": utxo["vout"],
+                "value_sats": utxo["value"],
+                "confirmed": utxo.get("status", {}).get("confirmed", False),
+            })
+
+    if not pool:
+        raise ValueError("ไม่พบ UTXO จากแอดเดรสต้นทางทั้งสอง")
+
+    # เลือก P2TR ก่อนเพราะค่าธรรมเนียมต่อ input ต่ำกว่า P2PKH
+    pool.sort(key=lambda u: (u["script_type"] != "p2tr", -u["value_sats"]))
+
+    change_vbytes = [34, 43]  # P2PKH ~34 vB, P2TR ~43 vB
+    selected = []
+    total_in = 0
+
+    for utxo in pool:
+        selected.append(utxo)
+        total_in += utxo["value_sats"]
+        est_fee = estimate_vsize(selected, change_vbytes) * fee_rate
+        if total_in >= amount_sats + est_fee + DUST_P2PKH + DUST_P2TR:
+            break
+
+    vsize = estimate_vsize(selected, change_vbytes)
+    fee_sats = vsize * fee_rate
+    remainder = total_in - amount_sats - fee_sats
+
+    outputs = [{"address": destination, "value_sats": amount_sats}]
+
+    if remainder >= DUST_P2PKH + DUST_P2TR:
+        part_p2pkh = remainder // 2
+        part_p2tr = remainder - part_p2pkh
+        outputs.append({"address": change_p2pkh, "value_sats": part_p2pkh})
+        outputs.append({"address": change_p2tr, "value_sats": part_p2tr})
+    elif remainder >= DUST_P2TR:
+        vsize = estimate_vsize(selected, [43])
+        fee_sats = vsize * fee_rate
+        part_p2tr = total_in - amount_sats - fee_sats
+        if part_p2tr >= DUST_P2TR:
+            outputs.append({"address": change_p2tr, "value_sats": part_p2tr})
+        else:
+            vsize = estimate_vsize(selected, [])
+            fee_sats = total_in - amount_sats
+    else:
+        vsize = estimate_vsize(selected, [])
+        fee_sats = total_in - amount_sats
+        if fee_sats < vsize * fee_rate:
+            raise ValueError(f"ยอด UTXO รวมไม่พอ: มี {total_in} sats")
+
+    return {
+        "network": "bitcoin-mainnet",
+        "inputs": selected,
+        "outputs": outputs,
+        "estimated_vsize": vsize,
+        "fee_sats": fee_sats,
+    }
+
+if __name__ == "__main__":
+    print(
+        build_multi_input_plan(
+            SOURCES,
+            DESTINATION,
+            CHANGE_P2PKH,
+            CHANGE_P2TR,
+            AMOUNT_SATS,
+            FEE_RATE_SAT_VB,
+        )
+    )

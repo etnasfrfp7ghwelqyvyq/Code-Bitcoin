@@ -1,0 +1,11 @@
+{
+  "network": "bitcoin-mainnet",
+  "reference_from": "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+  "delivered_to": "3Aeiy6NyHW7uAQMvh9FUCnBH9VgvNWLNMk",
+  "asset": "BTC",
+  "amount_btc": "1.00000000",
+  "amount_sats": 100000000,
+  "quote_usd": "46736.00",
+  "txid": null,
+  "confirmations": 0
+}
